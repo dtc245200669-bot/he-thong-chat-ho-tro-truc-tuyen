@@ -1,0 +1,70 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace ChatSystem.HistoryWorker.Data;
+
+public static class HistorySchemaInitializer
+{
+    public static async Task InitializeWithRetryAsync(
+        IServiceProvider services,
+        ILogger logger,
+        CancellationToken cancellationToken = default)
+    {
+        const int maxAttempts = 15;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                using var scope = services.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<HistoryDbContext>();
+
+                const string sql = """
+                    CREATE SCHEMA IF NOT EXISTS history;
+
+                    CREATE TABLE IF NOT EXISTS history.conversation_histories (
+                        "ConversationId" uuid PRIMARY KEY,
+                        "CustomerName" character varying(100) NOT NULL,
+                        "AgentName" character varying(100) NULL,
+                        "Subject" character varying(200) NOT NULL,
+                        "Status" character varying(20) NOT NULL,
+                        "CreatedAt" timestamp with time zone NOT NULL,
+                        "JoinedAt" timestamp with time zone NULL,
+                        "ClosedAt" timestamp with time zone NULL,
+                        "MessageCount" integer NOT NULL DEFAULT 0,
+                        "LastMessageAt" timestamp with time zone NULL,
+                        "LastMessagePreview" character varying(500) NULL,
+                        "LastUpdatedAt" timestamp with time zone NOT NULL
+                    );
+
+                    CREATE TABLE IF NOT EXISTS history.conversation_history_messages (
+                        "MessageId" uuid PRIMARY KEY,
+                        "ConversationId" uuid NOT NULL,
+                        "SenderName" character varying(100) NOT NULL,
+                        "SenderRole" character varying(20) NOT NULL,
+                        "Content" character varying(4000) NOT NULL,
+                        "SentAt" timestamp with time zone NOT NULL,
+                        "RecordedAt" timestamp with time zone NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS ix_history_messages_conv_sent
+                        ON history.conversation_history_messages ("ConversationId", "SentAt");
+
+                    CREATE TABLE IF NOT EXISTS history.processed_events (
+                        "EventId" uuid PRIMARY KEY,
+                        "EventType" character varying(100) NOT NULL,
+                        "ProcessedAt" timestamp with time zone NOT NULL
+                    );
+                    """;
+
+                await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
+                logger.LogInformation("History PostgreSQL schema verified.");
+                return;
+            }
+            catch (Exception ex) when (attempt < maxAttempts && !cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning(ex,
+                    "PostgreSQL not ready for HistoryWorker (attempt {Attempt}/{MaxAttempts}). Retrying in 2s...",
+                    attempt, maxAttempts);
+                await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+            }
+        }
+    }
+}
