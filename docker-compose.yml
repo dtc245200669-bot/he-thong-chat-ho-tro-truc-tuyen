@@ -1,0 +1,109 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: support-chat-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-support_chat}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-support_chat}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - chat-network
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: support-chat-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - chat-network
+
+  chat-service:
+    build:
+      context: .
+      dockerfile: src/ChatSystem.ChatService/Dockerfile
+    container_name: support-chat-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__ChatDb: Host=postgres;Port=5432;Database=${POSTGRES_DB:-support_chat};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__Username: ${RABBITMQ_USER:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASS:-guest}
+      Cors__AllowedOrigins__0: http://localhost:${WEB_CLIENT_PORT:-3000}
+      Cors__AllowedOrigins__1: http://127.0.0.1:${WEB_CLIENT_PORT:-3000}
+    ports:
+      - "${CHAT_SERVICE_PORT:-5001}:8080"
+    restart: unless-stopped
+    networks:
+      - chat-network
+
+  history-worker:
+    build:
+      context: .
+      dockerfile: src/ChatSystem.HistoryWorker/Dockerfile
+    container_name: support-chat-history-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      DOTNET_ENVIRONMENT: Production
+      ConnectionStrings__ChatDb: Host=postgres;Port=5432;Database=${POSTGRES_DB:-support_chat};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__Username: ${RABBITMQ_USER:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASS:-guest}
+    restart: unless-stopped
+    networks:
+      - chat-network
+
+  web-client:
+    build:
+      context: .
+      dockerfile: src/ChatSystem.WebClient/Dockerfile
+    container_name: support-chat-web-client
+    depends_on:
+      - chat-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ChatService__PublicUrl: http://localhost:${CHAT_SERVICE_PORT:-5001}
+      ChatService__InternalUrl: http://chat-service:8080
+    ports:
+      - "${WEB_CLIENT_PORT:-3000}:8080"
+    restart: unless-stopped
+    networks:
+      - chat-network
+
+volumes:
+  pg_data:
+  rabbitmq_data:
+
+networks:
+  chat-network:
+    driver: bridge
