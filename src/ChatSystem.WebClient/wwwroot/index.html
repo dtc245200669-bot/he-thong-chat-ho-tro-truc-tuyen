@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Chat Hỗ trợ Trực tuyến</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span>💬 Support Chat System</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/" class="active">Trang chủ</a>
+      <a href="/customer.html">Khách hàng</a>
+      <a href="/agent.html">Nhân viên tư vấn</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Hệ thống Chat Hỗ trợ Trực tuyến Phân tán</h1>
+      <p>ASP.NET Core Minimal API (.NET 10) • SignalR Realtime • RabbitMQ • History Worker • PostgreSQL</p>
+      <div class="status-bar" id="healthBar">
+        <span class="badge badge-info">Đang kiểm tra trạng thái hệ thống...</span>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>👤 Cổng Khách hàng (Customer)</h2>
+        <p class="muted">
+          Tạo phiên hỗ trợ mới, kết nối SignalR theo nhóm phiên chat, trao đổi tin nhắn thời gian thực với nhân viên và tra cứu lịch sử sau khi đóng phiên.
+        </p>
+        <a class="btn btn-primary" href="/customer.html">Mở giao diện Khách hàng</a>
+      </div>
+
+      <div class="card">
+        <h2>🎧 Cổng Nhân viên Tư vấn (Agent)</h2>
+        <p class="muted">
+          Theo dõi hàng đợi phiên <strong>Waiting</strong> theo thời gian thực, tham gia hỗ trợ (<strong>Active</strong>), trò chuyện trực tiếp, đóng phiên (<strong>Closed</strong>) và xem lịch sử lưu bởi History Worker.
+        </p>
+        <a class="btn btn-success" href="/agent.html">Mở giao diện Nhân viên</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app-config.js"></script>
+  <script>
+    async function loadHealth() {
+      const bar = document.getElementById('healthBar');
+      try {
+        const res = await fetch('/api/system-health');
+        const data = await res.json();
+        const badgeClass = data.status === 'Healthy' ? 'badge-active' :
+                           data.status === 'Degraded' ? 'badge-waiting' : 'badge-danger';
+        bar.innerHTML = `
+          <span class="badge ${badgeClass}">ChatService: ${data.status}</span>
+          <span class="badge badge-info">PostgreSQL: ${data.database ?? 'N/A'}</span>
+          <span class="badge badge-info">RabbitMQ: ${data.rabbitmq ?? 'N/A'}</span>
+          <span class="muted mono">API: ${window.APP_CONFIG?.chatServiceUrl}</span>
+        `;
+      } catch {
+        bar.innerHTML = '<span class="badge badge-danger">Không thể kết nối tới ChatService</span>';
+      }
+    }
+    loadHealth();
+    setInterval(loadHealth, 10000);
+  </script>
+</body>
+</html>

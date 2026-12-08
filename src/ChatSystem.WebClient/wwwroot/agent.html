@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nhân viên Tư vấn - Support Chat System</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">💬 Support Chat System</a>
+    <nav class="nav-links">
+      <a href="/">Trang chủ</a>
+      <a href="/customer.html">Khách hàng</a>
+      <a href="/agent.html" class="active">Nhân viên tư vấn</a>
+    </nav>
+  </header>
+
+  <main class="container workspace">
+    <aside class="card">
+      <h2>Danh sách phiên hỗ trợ</h2>
+      <div class="form-group">
+        <label for="agentNameInput">Tên nhân viên tư vấn</label>
+        <div style="display: flex; gap: 8px;">
+          <input id="agentNameInput" class="form-control" value="Agent Minh" />
+          <button id="connectBtn" class="btn btn-primary">Kết nối</button>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <span id="signalrBadge" class="badge badge-closed">SignalR: Chưa kết nối</span>
+        <button id="reloadListBtn" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">Làm mới</button>
+      </div>
+
+      <div class="filter-tabs" id="filterTabs">
+        <button class="tab-btn active" data-status="">Tất cả</button>
+        <button class="tab-btn" data-status="Waiting">Waiting</button>
+        <button class="tab-btn" data-status="Active">Active</button>
+        <button class="tab-btn" data-status="Closed">Closed</button>
+      </div>
+
+      <div id="convList" class="conv-list">
+        <div class="muted">Đang tải danh sách phiên...</div>
+      </div>
+      <p id="errorBox" class="muted" style="color: var(--danger); margin-top: 10px;"></p>
+    </aside>
+
+    <section class="card chat-box">
+      <div class="chat-header">
+        <div>
+          <strong id="chatTitle">Chọn một phiên từ danh sách bên trái</strong>
+          <div id="chatSubtitle" class="muted">Nhân viên có thể tham gia phiên Waiting, chat trong phiên Active hoặc tra cứu lịch sử phiên Closed.</div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <span id="statusBadge" class="badge badge-closed">-</span>
+          <button id="joinBtn" class="btn btn-success" style="display: none;">Tham gia hỗ trợ</button>
+          <button id="closeBtn" class="btn btn-danger" style="display: none;">Đóng phiên</button>
+        </div>
+      </div>
+
+      <div id="messagesContainer" class="chat-messages">
+        <div class="msg msg-system">Chưa chọn phiên hội thoại.</div>
+      </div>
+
+      <form id="messageForm" class="chat-input-bar">
+        <input id="messageInput" class="form-control" placeholder="Nhập phản hồi cho khách hàng..." disabled />
+        <button id="sendBtn" type="submit" class="btn btn-primary" disabled>Gửi</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/app-config.js"></script>
+  <script src="/lib/signalr.min.js"></script>
+  <script src="/js/agent.js"></script>
+</body>
+</html>

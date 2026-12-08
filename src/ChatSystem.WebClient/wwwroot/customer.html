@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khách hàng - Support Chat System</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">💬 Support Chat System</a>
+    <nav class="nav-links">
+      <a href="/">Trang chủ</a>
+      <a href="/customer.html" class="active">Khách hàng</a>
+      <a href="/agent.html">Nhân viên tư vấn</a>
+    </nav>
+  </header>
+
+  <main class="container workspace">
+    <section class="card">
+      <h2>Yêu cầu hỗ trợ</h2>
+      <form id="createForm">
+        <div class="form-group">
+          <label for="customerName">Tên khách hàng</label>
+          <input id="customerName" class="form-control" placeholder="VD: Nguyễn Văn A" required />
+        </div>
+        <div class="form-group">
+          <label for="subject">Chủ đề cần hỗ trợ</label>
+          <input id="subject" class="form-control" placeholder="VD: Lỗi thanh toán đơn hàng" required />
+        </div>
+        <div class="form-group">
+          <label for="initialMessage">Tin nhắn đầu tiên (tùy chọn)</label>
+          <textarea id="initialMessage" class="form-control" rows="3" placeholder="Mô tả ngắn vấn đề của bạn..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Tạo phiên hỗ trợ</button>
+      </form>
+
+      <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);" />
+
+      <h3>Hoặc mở lại phiên theo ID</h3>
+      <div class="form-group">
+        <input id="existingConvId" class="form-control mono" placeholder="Nhập Conversation UUID" />
+      </div>
+      <button id="loadExistingBtn" class="btn btn-outline" style="width: 100%;">Tải phiên & lịch sử</button>
+      <p id="errorBox" class="muted" style="color: var(--danger); margin-top: 10px;"></p>
+    </section>
+
+    <section class="card chat-box">
+      <div class="chat-header">
+        <div>
+          <strong id="chatTitle">Chưa có phiên hỗ trợ nào được chọn</strong>
+          <div id="chatSubtitle" class="muted">Tạo phiên mới ở cột bên trái để bắt đầu trò chuyện.</div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <span id="signalrBadge" class="badge badge-closed">SignalR: Chưa kết nối</span>
+          <span id="statusBadge" class="badge badge-closed">-</span>
+          <button id="refreshHistoryBtn" class="btn btn-outline" style="display: none;">Xem lịch sử</button>
+          <button id="closeConvBtn" class="btn btn-danger" style="display: none;">Đóng phiên</button>
+        </div>
+      </div>
+
+      <div id="messagesContainer" class="chat-messages">
+        <div class="msg msg-system">Hãy tạo hoặc chọn một phiên hỗ trợ để xem tin nhắn.</div>
+      </div>
+
+      <form id="messageForm" class="chat-input-bar">
+        <input id="messageInput" class="form-control" placeholder="Nhập tin nhắn..." disabled />
+        <button id="sendBtn" type="submit" class="btn btn-primary" disabled>Gửi</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/app-config.js"></script>
+  <script src="/lib/signalr.min.js"></script>
+  <script src="/js/customer.js"></script>
+</body>
+</html>
