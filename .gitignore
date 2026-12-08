@@ -1,0 +1,18 @@
+# .NET
+bin/
+obj/
+out/
+*.user
+*.suo
+*.cache
+.vs/
+.vscode/
+TestResults/
+
+# Environment
+.env
+*.local
+
+# OS
+.DS_Store
+Thumbs.db
